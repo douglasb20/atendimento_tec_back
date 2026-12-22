@@ -52,7 +52,7 @@ function montar(opcoes: {
   const banco = {
     query: async (_sql: string, [id]: number[]) => (opcoes.setores?.[id] ?? []).map((department_id) => ({ department_id })),
   };
-  const service = new PushService(envio as never, devices as never, acesso as never, config as never, disponibilidade as never, banco as never);
+  const service = new PushService(envio as never, devices as never, acesso as never, config as never, disponibilidade as never, banco as never, { getPublicUrl: (k: string) => `https://bucket/${k}` } as never);
   return { service, enviados, removidos, contagem };
 }
 
@@ -194,5 +194,10 @@ describe('mensagemDoAviso', () => {
       // que só troca o anterior pela tag que vem nos dados.
       data: { tipo: 'mensagem', chatId: '42', tag: 'chat-42' },
     });
+  });
+
+  it('com foto do contato, ela vai como imagem do aviso (ícone grande)', () => {
+    const msg = mensagemDoAviso('tk', { titulo: 'Padaria', texto: 'Oi', chatId: 42, tipo: 'mensagem', foto: 'https://bucket/f.jpg' });
+    expect(msg.android?.notification?.imageUrl).toBe('https://bucket/f.jpg');
   });
 });

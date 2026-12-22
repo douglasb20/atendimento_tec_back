@@ -5,6 +5,7 @@ import {
   deveAvisarTransferencia,
   previaDoAviso,
   tituloDaConversa,
+  fotoDoAviso,
 } from './regras-push';
 
 const prefs = (mudancas: Record<string, boolean> = {}) => ({ ...padroes(), ...mudancas });
@@ -108,5 +109,17 @@ describe('tituloDaConversa', () => {
     expect(tituloDaConversa({ contact: { name: 'Ana', last_name: 'Lima', remote_jid: '55@s.whatsapp.net', client: { nome: 'Padaria' } } })).toBe('Padaria');
     expect(tituloDaConversa({ contact: { name: 'Ana', last_name: 'Lima', remote_jid: '55@s.whatsapp.net', client: null } })).toBe('Ana Lima');
     expect(tituloDaConversa({ contact: { name: '', last_name: null, remote_jid: '5511999@s.whatsapp.net' } })).toBe('5511999');
+  });
+});
+
+describe('fotoDoAviso', () => {
+  const url = (k: string) => `https://bucket/${k}`;
+  it('key do bucket vira URL pública; sem foto, nada', () => {
+    expect(fotoDoAviso({ contact: { avatar_url: 'contact/avatar/a.jpg' } }, url)).toBe('https://bucket/contact/avatar/a.jpg');
+    expect(fotoDoAviso({ contact: { avatar_url: null } }, url)).toBeUndefined();
+  });
+  it('foto do WhatsApp vencida não vai', () => {
+    const vencida = 'https://pps.whatsapp.net/v/x.jpg?oe=5F5E1000';
+    expect(fotoDoAviso({ contact: { avatar_url: vencida, is_avatar_external: true } }, url)).toBeUndefined();
   });
 });

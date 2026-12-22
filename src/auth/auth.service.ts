@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, HttpException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { format } from 'date-fns';
@@ -92,7 +92,11 @@ export class AuthService {
           usuario: { id: user.id, nome: user.name, sobrenome: user.last_name, email: user.email },
         };
       } catch (err) {
-        throw new BadRequestException(err);
+        // Repassa o erro HTTP como veio: embrulhar a exceção em outra
+        // `BadRequestException` perdia a mensagem, e o login respondia só
+        // "Bad Request" em vez de "Usuário e/ou senha incorreto!".
+        if (err instanceof HttpException) throw err;
+        throw new BadRequestException(err?.message);
       }
     });
   }

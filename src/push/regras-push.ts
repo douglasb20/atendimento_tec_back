@@ -1,3 +1,4 @@
+import { fotoVencida } from '@/contacts/foto-whatsapp';
 import type { GrupoConversa } from '@/support-chats/grupo-conversa';
 import type { PreferenciasUsuario } from '@/user-config/user-config.catalogo';
 
@@ -71,8 +72,22 @@ type ConversaComContato = {
     last_name?: string | null;
     remote_jid?: string | null;
     client?: { nome?: string | null } | null;
+    avatar_url?: string | null;
+    is_avatar_external?: boolean | null;
   } | null;
 };
+
+/**
+ * Foto do contato para o ícone grande do aviso. A do WhatsApp (externa) vence
+ * em alguns dias; vencida, o Firebase não a baixaria, então nem vai.
+ * `urlPublica` converte a key do bucket (foto posta à mão ou já baixada).
+ */
+export function fotoDoAviso(chat: ConversaComContato, urlPublica: (key: string) => string): string | undefined {
+  const foto = chat.contact?.avatar_url;
+  if (!foto) return undefined;
+  if (chat.contact?.is_avatar_external) return fotoVencida(foto) ? undefined : foto;
+  return urlPublica(foto) || undefined;
+}
 
 /**
  * Título do aviso, mesma regra do cabeçalho da conversa no app: o cliente;

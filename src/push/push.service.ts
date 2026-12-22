@@ -7,7 +7,8 @@ import { AcessoAtendimentoService } from '@/permissions/acesso-atendimento.servi
 import { grupoDaConversa } from '@/support-chats/grupo-conversa';
 import { UserConfigService } from '@/user-config/user-config.service';
 import { Aviso, EnvioFirebase } from './envio-firebase';
-import { deveAvisarMensagem, deveAvisarTransferencia, previaDoAviso, tituloDaConversa } from './regras-push';
+import { StorageService } from '@/storage/storage.service';
+import { deveAvisarMensagem, deveAvisarTransferencia, fotoDoAviso, previaDoAviso, tituloDaConversa } from './regras-push';
 
 type Conversa = Parameters<typeof tituloDaConversa>[0] & {
   id: number | string;
@@ -37,7 +38,12 @@ export class PushService {
     private readonly preferencias: UserConfigService,
     private readonly disponibilidade: DisponibilidadeSetorService,
     private readonly banco: DataSource,
+    private readonly storage: StorageService,
   ) {}
+
+  private foto(chat: Conversa): string | undefined {
+    return fotoDoAviso(chat, (key) => this.storage.getPublicUrl(key));
+  }
 
   /** Um aviso de mensagem por vez (ver `avisarMensagem`). */
   private fila: Promise<void> = Promise.resolve();
@@ -76,7 +82,7 @@ export class PushService {
         const setoresAbertos = ehDono ? [] : await this.setoresAbertos(userId, horarioDoSetor);
         if (deveAvisarMensagem({ grupo, preferencias, ehDono, setoresAbertos })) tokens.push(...dele);
       }
-      await this.enviar(tokens, { titulo: tituloDaConversa(chat), texto: previaDoAviso(mensagem), chatId: Number(chat.id), tipo: 'mensagem' });
+      await this.enviar(tokens, { titulo: tituloDaConversa(chat), texto: previaDoAviso(mensagem), chatId: Number(chat.id), tipo: 'mensagem', foto: this.foto(chat) });
     } catch (erro) {
       this.logger.error(`Push da mensagem da conversa ${chat?.id} falhou: ${(erro as Error).message}`);
     }
@@ -87,7 +93,7 @@ export class PushService {
       if (!this.envio.ativo) return;
       const tokens = (await this.devices.tokensDe([destinoId])).map((c) => c.token);
       if (!tokens.length || !deveAvisarTransferencia(await this.preferencias.paraUsuario(destinoId))) return;
-      await this.enviar(tokens, { titulo: 'Conversa transferida para você', texto: tituloDaConversa(chat), chatId: Number(chat.id), tipo: 'transferencia' });
+      await this.enviar(tokens, { titulo: 'Conversa transferida para você', texto: tituloDaConversa(chat), chatId: Number(chat.id), tipo: 'transferencia', foto: this.foto(chat) });
     } catch (erro) {
       this.logger.error(`Push da transferência da conversa ${chat?.id} falhou: ${(erro as Error).message}`);
     }

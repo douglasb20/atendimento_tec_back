@@ -5,7 +5,7 @@ import { getMessaging, Message } from 'firebase-admin/messaging';
 /** O que o push leva: o app usa `chatId` para abrir a conversa ao tocar. */
 /** Aviso de conversa (`chatId`) ou de lembrete da agenda (`compromissoId`): o app decide para onde o toque leva pelo `tipo`. */
 export type Aviso =
-  | { titulo: string; texto: string; chatId: number; tipo: 'mensagem' | 'transferencia' }
+  | { titulo: string; texto: string; chatId: number; tipo: 'mensagem' | 'transferencia'; foto?: string }
   | { titulo: string; texto: string; compromissoId: number; tipo: 'lembrete' };
 
 /** Canal do Android criado pelo app (`features/notifications/canal.ts`). */
@@ -27,7 +27,12 @@ export function mensagemDoAviso(token: string, aviso: Aviso): Message {
   return {
     token,
     notification: { title: aviso.titulo, body: aviso.texto },
-    android: { priority: 'high', notification: { tag, channelId: CANAL } },
+    // Com imagem, o Firebase põe a foto como ícone grande do aviso (e grande
+    // de novo ao expandir); o expo-notifications, com o app aberto, também.
+    android: {
+      priority: 'high',
+      notification: { tag, channelId: CANAL, ...('foto' in aviso && aviso.foto && { imageUrl: aviso.foto }) },
+    },
     // A tag vai também nos dados: com o app aberto quem monta o aviso é o
     // expo-notifications, que usa `data.tag` como id (senão empilhava).
     data: { tipo: aviso.tipo, ...alvo, tag },
