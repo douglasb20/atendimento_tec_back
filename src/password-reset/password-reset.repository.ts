@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
+import { DataSource, EntityManager, IsNull, MoreThanOrEqual, Repository } from 'typeorm';
 
 import { PasswordResets } from './entities/password-resets.entity';
 
@@ -32,6 +32,11 @@ export class PasswordResetRepository extends Repository<PasswordResets> {
       { user_id, used_at: IsNull() },
       { used_at: new Date() },
     );
+  }
+
+  /** Pedidos do usuário criados a partir de `desde`, usados ou não. */
+  async contaDesde(user_id: number, desde: Date): Promise<number> {
+    return this.count({ where: { user_id, created_at: MoreThanOrEqual(desde) } });
   }
 
   async marcaComoUsado(id: number, manager: EntityManager): Promise<void> {

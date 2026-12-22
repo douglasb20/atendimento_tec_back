@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { nomeCompleto } from '@/Utils';
@@ -11,6 +11,9 @@ import { runInTransaction } from 'Utils';
 import { SystemSettingsService } from '@/system-settings/system-settings.service';
 import { PasswordResets } from './entities/password-resets.entity';
 import { PasswordResetRepository } from './password-reset.repository';
+
+/** Pedidos de redefinição aceitos por usuário a cada hora. */
+const LIMITE_PEDIDOS_POR_HORA = 3;
 
 /** Por que um pedido não vale - o front usa isto para explicar ao usuário. */
 export type MotivoInvalido = 'invalido' | 'expirado' | 'usado';
@@ -48,9 +51,9 @@ export class PasswordResetService {
   /**
    * Cria o pedido e envia o e-mail.
    *
-   * Responde 404 quando o e-mail não existe, por decisão de produto: o portal é
-   * interno, e avisar ajuda quem digitou errado. A contrapartida é permitir
-   * descobrir quais endereços têm conta, um por vez.
+   * Responde sempre igual, exista a conta ou não, e também quando o limite foi
+   * atingido: uma resposta diferente deixaria descobrir quais e-mails têm conta
+   * no portal. Quem esquece o e-mail pergunta ao admin, que criou a conta.
    */
   async solicitar(email: string): Promise<void> {
     const user = await this.usersRepository.findOne({
@@ -59,7 +62,17 @@ export class PasswordResetService {
     });
 
     if (!user) {
-      throw new NotFoundException('Não encontramos uma conta com esse e-mail.');
+      this.logger.log('Pedido de redefinição para e-mail sem conta ativa, ignorado');
+      return;
+    }
+
+    // Limite por e-mail, não por IP: trocar de IP não zera a contagem, e é a
+    // caixa de entrada do usuário que se protege de uma enxurrada de links.
+    const umaHoraAtras = new Date(Date.now() - 60 * 60 * 1000);
+    const recentes = await this.passwordResetRepository.contaDesde(user.id, umaHoraAtras);
+    if (recentes >= LIMITE_PEDIDOS_POR_HORA) {
+      this.logger.warn(`Limite de redefinição atingido para o usuário ${user.id}, nada enviado`);
+      return;
     }
 
     const token = randomBytes(32).toString('hex');

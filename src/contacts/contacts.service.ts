@@ -220,6 +220,18 @@ export class ContactsService {
           await this.storageService.deleteObject(atual.avatar_url);
         }
 
+        // Troca de foto manual: a nova veio com key própria (`signAvatar`),
+        // então a anterior ficaria órfã no bucket.
+        const trocouFotoManual =
+          updateContactDto.changed_avatar &&
+          updateContactDto.avatar_url &&
+          atual?.avatar_is_manual &&
+          atual.avatar_url &&
+          atual.avatar_url !== updateContactDto.avatar_url;
+        if (trocouFotoManual) {
+          await this.storageService.deleteObject(atual.avatar_url);
+        }
+
         const dadosContato = {
           ...updateContactDto,
           // A key só foi enviada porque um upload manual acabou de
@@ -464,9 +476,10 @@ export class ContactsService {
    * Assinatura de upload para o avatar manual do contato.
    *
    * Prefixo fixo no servidor (`PREFIXO_AVATAR_CONTATO`), nunca vindo do
-   * body - mesma decisão do `sign-media` do chatbot. Reaproveita a key já
-   * gravada quando o contato já tem um avatar manual (evita acumular
-   * arquivo órfão a cada troca de foto).
+   * body - mesma decisão do `sign-media` do chatbot. Key nova a cada troca:
+   * o bucket manda guardar os arquivos em cache por 1 ano, e regravar a mesma
+   * key deixaria a foto antiga na tela. A anterior é apagada no
+   * `updateContact`, quando a nova é gravada.
    */
   async signAvatar(contact_id: number, dto: SignContactAvatarDto): Promise<PresignedUpload> {
     const contact = await this.contactRepository.findById(contact_id);
@@ -475,10 +488,7 @@ export class ContactsService {
     }
 
     const extensao = dto.fileType.split('/')[1] ?? 'jpg';
-    const key =
-      contact.avatar_is_manual && contact.avatar_url
-        ? contact.avatar_url
-        : `${PREFIXO_AVATAR_CONTATO}/${randomUUID()}.${extensao}`;
+    const key = `${PREFIXO_AVATAR_CONTATO}/${randomUUID()}.${extensao}`;
 
     return this.storageService.createPresignedPost(key, dto.fileType);
   }
