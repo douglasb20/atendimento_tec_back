@@ -137,7 +137,8 @@ export type EvolutionMessageContent = {
   videoMessage?: EvolutionMediaContent & { gifPlayback?: boolean };
   audioMessage?: EvolutionMediaContent & { ptt?: boolean; seconds?: number; waveform?: unknown };
   documentMessage?: EvolutionMediaContent & { fileName?: string; title?: string };
-  stickerMessage?: EvolutionMediaContent;
+  /** `audioMessage`: o som da figurinha com áudio, embutido nela. */
+  stickerMessage?: EvolutionMediaContent & { audioMessage?: EvolutionMediaContent };
   ptvMessage?: EvolutionMediaContent;
   contactMessage?: { displayName?: string; vcard?: string };
   contactsArrayMessage?: { contacts?: { displayName?: string; vcard?: string }[] };

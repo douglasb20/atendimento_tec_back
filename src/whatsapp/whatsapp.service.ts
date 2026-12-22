@@ -233,9 +233,9 @@ export class WhatsappService {
     }
   }
 
-  async downloadMedia(sessionId: string, messageId: string, chatId: string): Promise<MessageMedia> {
+  async downloadMedia(sessionId: string, messageId: string, chatId: string, parte?: 'audio'): Promise<MessageMedia> {
     const { provider, session } = await this.resolve(sessionId);
-    return provider.downloadMedia(session, messageId, chatId);
+    return provider.downloadMedia(session, messageId, chatId, parte);
   }
 
   async sendMessage(

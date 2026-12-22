@@ -40,6 +40,23 @@ export class ChannelsController {
     return this.channelsService.getActiveChannels();
   }
 
+  /**
+   * Só nome e status dos canais, para o indicador do topbar. Sem permissão
+   * própria de propósito: todo atendente precisa ver se o WhatsApp caiu, e
+   * `GET /channels` (que exige `channel:view`) traz a configuração inteira.
+   */
+  @Get('/status')
+  @UseGuards(AuthGuard('jwt'))
+  async statusDosCanais() {
+    const canais = await this.channelsService.getActiveChannels();
+    return canais.map((c) => ({
+      id: c.id,
+      name: c.name,
+      channel_status_id: c.channel_status_id,
+      channelStatus: c.channelStatus ? { name: c.channelStatus.name } : null,
+    }));
+  }
+
   @Get('/:channelId')
   @UseGuards(AuthGuard('jwt'), PermissionGuard)
   @Permissions('channel:view')

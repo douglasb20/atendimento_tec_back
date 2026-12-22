@@ -156,6 +156,10 @@ export class SupportChatMessages {
   @Column({ name: 'waveform', type: 'jsonb', nullable: true })
   waveform: number[] | null;
 
+  /** Som da figurinha com áudio: key do storage, convertida em URL na saída, como `media_url`. */
+  @Column({ name: 'sticker_audio_url', type: 'varchar', nullable: true })
+  sticker_audio_url: string | null;
+
   @Column({ name: 'reaction', type: 'jsonb', default: () => "'{}'::jsonb" })
   reaction: Record<string, string>;
 

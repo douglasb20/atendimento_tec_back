@@ -117,10 +117,12 @@ export interface WhatsappProvider {
     numero: string,
   ): Promise<ProviderNumeroVerificado | null>;
 
+  /** `parte: 'audio'`: o som embutido da figurinha com áudio, no lugar da imagem. */
   downloadMedia(
     session: ProviderSessionRef,
     messageId: string,
     chatId: string,
+    parte?: 'audio',
   ): Promise<MessageMedia>;
 
   sendMessage(

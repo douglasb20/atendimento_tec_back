@@ -227,6 +227,7 @@ export class EvolutionMapper {
       hasReaction: false,
       duration: String(message?.audioMessage?.seconds ?? mediaContent?.seconds ?? ''),
       waveform: decodificarOnda(message?.audioMessage?.waveform) ?? undefined,
+      stickerComAudio: Boolean(message?.stickerMessage?.audioMessage),
       id: {
         fromMe: key?.fromMe ?? false,
         remote: remoteJid,

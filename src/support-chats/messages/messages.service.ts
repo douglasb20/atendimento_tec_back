@@ -350,6 +350,9 @@ export class MessagesService {
     );
 
     const formatatedMessage = this.formatateMessageContent(messagePayload, channel, support_chat);
+    const audio = messagePayload.stickerComAudio
+      ? await this.baixarAudioDaFigurinha(channel.session_id, messagePayload.id.remote, messagePayload.id.id)
+      : null;
 
     const messageToSave = this.messagesRepository.create({
       ...formatatedMessage,
@@ -358,11 +361,31 @@ export class MessagesService {
       media_type: mimeType,
       media_size: mediaSize,
       file_name: fileName,
+      ...(audio && { sticker_audio_url: audio }),
     });
 
     const savedMessage = await this.saveMessage(messageToSave, manager, support_chat);
     savedMessage.media_url = presignedUrl;
+    if (savedMessage.sticker_audio_url) savedMessage.sticker_audio_url = this.storageService.getPublicUrl(savedMessage.sticker_audio_url);
     return savedMessage;
+  }
+
+  /**
+   * O som da figurinha com áudio, no storage; `null` se falhar. A figurinha
+   * vale sem o som, então a falha não derruba a mensagem. Só aceita áudio: a
+   * Evolution ignora o pedido da parte e devolveria a própria figurinha.
+   */
+  private async baixarAudioDaFigurinha(sessionId: string, chatId: string, messageId: string): Promise<string | null> {
+    try {
+      const audio = await this.whatsappService.downloadMedia(sessionId, messageId, chatId, 'audio');
+      if (!audio?.mimetype?.startsWith('audio/')) return null;
+      const key = `chat/audios/${randomUUID()}.ogg`;
+      await this.storageService.uploadFileBase64(audio.data, key, audio.mimetype);
+      return key;
+    } catch (erro) {
+      this.logger.warn(`Som da figurinha ${messageId} não baixado: ${(erro as Error).message}`);
+      return null;
+    }
   }
 
   /**
@@ -839,10 +862,14 @@ export class MessagesService {
    * recebia `chat/media/xxx.jpeg` como se fosse endereço. A imagem só aparecia
    * ao recarregar a página, quando o caminho HTTP refazia a URL.
    */
-  comUrlPublica<T extends { has_media?: boolean; media_url?: string }>(message: T): T {
+  comUrlPublica<T extends { has_media?: boolean; media_url?: string; sticker_audio_url?: string | null }>(message: T): T {
     if (!message?.has_media || !message.media_url) return message;
 
-    return { ...message, media_url: this.storageService.getPublicUrl(message.media_url) };
+    return {
+      ...message,
+      media_url: this.storageService.getPublicUrl(message.media_url),
+      ...(message.sticker_audio_url && { sticker_audio_url: this.storageService.getPublicUrl(message.sticker_audio_url) }),
+    };
   }
 
   getUrlForMessageMedia(supportChatMessages: SupportChats): SupportChats {
@@ -851,6 +878,7 @@ export class MessagesService {
         return {
           ...message,
           media_url: this.storageService.getPublicUrl(message.media_url),
+          ...(message.sticker_audio_url && { sticker_audio_url: this.storageService.getPublicUrl(message.sticker_audio_url) }),
         };
       }
       return message;

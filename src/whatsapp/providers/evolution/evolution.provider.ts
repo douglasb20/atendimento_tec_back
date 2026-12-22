@@ -500,6 +500,7 @@ export class EvolutionProvider implements WhatsappProvider {
     session: ProviderSessionRef,
     messageId: string,
     chatId: string,
+    parte?: 'audio',
   ): Promise<MessageMedia> {
     try {
       const { data } = await this.http.post<EvolutionBase64Response>(
@@ -507,6 +508,8 @@ export class EvolutionProvider implements WhatsappProvider {
         {
           // Só a key basta: a Evolution completa a mensagem a partir do banco dela.
           message: { key: { id: messageId, remoteJid: chatId } },
+          // Só o gateway zapo entende; a Evolution ignora e devolve a figurinha.
+          ...(parte && { parte }),
         },
         this.comToken(session),
       );

@@ -234,6 +234,8 @@ export type Message = {
   duration: string;
   /** Onda da nota de voz (alturas de 0 a 100), quando o WhatsApp manda. */
   waveform?: number[];
+  /** Figurinha com som: o áudio vem embutido e é baixado à parte. */
+  stickerComAudio?: boolean;
   /** ID that represents the message */
   id: MessageId;
   /** Indicates if the message was forwarded */
